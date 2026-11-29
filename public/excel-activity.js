@@ -1799,11 +1799,34 @@
         // Table AutoFormat banded rows
         const tableBandedClass = (window.excelState.tableFormatted && !cfClass && !selectionClass) ? (r % 2 === 0 ? 'bg-blue-50/25' : 'bg-white') : '';
 
-        // Cell numeric alignment
+        // Cell numeric alignment & custom formatting styles
+        const cellStyle = (window.excelState.cellStyles && window.excelState.cellStyles[cellRef]) || {};
         const isNum = !isNaN(Number(displayVal)) && String(displayVal).trim() !== '';
-        const textAlign = isNum ? 'text-right' : 'text-left';
+        let formattedDisplayVal = displayVal;
+        if (isNum && cellStyle.numFmt) {
+          const numVal = Number(displayVal);
+          if (cellStyle.numFmt === 'currency') {
+            formattedDisplayVal = `$${numVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          } else if (cellStyle.numFmt === 'percent') {
+            formattedDisplayVal = `${(numVal * (Math.abs(numVal) <= 1 ? 100 : 1)).toFixed(1)}%`;
+          } else if (cellStyle.numFmt === 'comma') {
+            formattedDisplayVal = numVal.toLocaleString();
+          }
+        }
+        const textAlign = cellStyle.align === 'left'
+          ? 'text-left'
+          : cellStyle.align === 'center'
+            ? 'text-center'
+            : cellStyle.align === 'right'
+              ? 'text-right'
+              : (isNum ? 'text-right' : 'text-left');
+        const customFontClass = [
+          cellStyle.bold ? 'font-bold' : '',
+          cellStyle.italic ? 'italic' : '',
+          cellStyle.underline ? 'underline' : ''
+        ].filter(Boolean).join(' ');
 
-        let cellContentHtml = `<span class="cell-value-span">${displayVal !== undefined && displayVal !== null ? displayVal : ''}</span>`;
+        let cellContentHtml = `<span class="cell-value-span">${formattedDisplayVal !== undefined && formattedDisplayVal !== null ? formattedDisplayVal : ''}</span>`;
         const hasHyperlink = (window.excelState.cellHyperlinks && window.excelState.cellHyperlinks[cellRef]) || (hasFormula && window.excelState.cellFormulas[cellRef] && window.excelState.cellFormulas[cellRef].toUpperCase().includes('HYPERLINK'));
         if (hasHyperlink) {
           const displayText = (window.excelState.cellHyperlinks && window.excelState.cellHyperlinks[cellRef]) ? window.excelState.cellHyperlinks[cellRef].label : displayVal;
@@ -1811,13 +1834,13 @@
         }
 
         html += `<td id="excel-cell-${r}-${c}" 
-          class="excel-cell px-2 py-1 h-6 border-r border-b border-slate-200 text-[11px] truncate cursor-cell font-mono ${textAlign} ${selectionClass} ${cfClass} ${tableBandedClass}"
+          class="excel-cell px-2 py-1 h-6 border-r border-b border-slate-200 text-[11px] truncate cursor-cell font-mono ${textAlign} ${customFontClass} ${selectionClass} ${cfClass} ${tableBandedClass}"
           data-row="${r}" data-col="${c}" data-ref="${cellRef}"
           onmousedown="handleExcelCellMouseDown(${r}, ${c}, event)"
           onmouseenter="handleExcelCellMouseEnter(${r}, ${c}, event)"
           onclick="handleExcelCellClick(${r}, ${c}, event)"
           ondblclick="handleExcelCellDblClick(${r}, ${c}, event)"
-          title="${cellRef}: ${displayVal}">
+          title="${cellRef}: ${formattedDisplayVal}">
           ${cellContentHtml}
           ${showHandle ? '<div class="cell-handle"></div>' : ''}
         </td>`;
@@ -1829,6 +1852,11 @@
     tableContainer.innerHTML = html;
     updateExcelFormulaBar();
     updateExcelStatusBar();
+    try {
+      window.dispatchEvent(new CustomEvent('exceldatachange', {
+        detail: { sheet: window.excelState.activeSheet }
+      }));
+    } catch (_e) {}
   }
   window.renderExcelGrid = renderExcelGrid;
 
@@ -1933,6 +1961,9 @@
 
     updateExcelFormulaBar();
     updateExcelStatusBar();
+    try {
+      window.dispatchEvent(new CustomEvent('excelselectionchange'));
+    } catch (_e) {}
   }
   window.updateExcelSelectionDOM = updateExcelSelectionDOM;
 
@@ -3305,22 +3336,19 @@
     }
   };
 
-  // Dynamic Multi-Tab Ribbon Switcher
+  // Dynamic Multi-Tab Ribbon Switcher (Synchronizes with Material 3 React ExcelRibbon)
   window.switchExcelRibbonTab = function(tabName) {
     if (!window.excelState) return;
     window.excelState.activeRibbonTab = tabName;
+    try {
+      window.dispatchEvent(new CustomEvent('excelribbontabchange', {
+        detail: { tab: tabName }
+      }));
+    } catch (_e) {}
     const tabs = ['home', 'insert', 'data', 'formulas', 'view'];
     tabs.forEach(t => {
-      const btn = document.getElementById(`excelRibbonTab-${t}`);
       const toolbar = document.getElementById(`excelRibbon${t.charAt(0).toUpperCase() + t.slice(1)}Toolbar`);
       const isActive = (t === tabName);
-      if (btn) {
-        if (isActive) {
-          btn.className = 'excel-ribbon-tab px-3 py-1 font-bold text-emerald-800 border-b-2 border-emerald-600 bg-white rounded-t-sm shadow-xs transition';
-        } else {
-          btn.className = 'excel-ribbon-tab px-3 py-1 font-semibold text-slate-600 hover:text-slate-900 transition';
-        }
-      }
       if (toolbar) {
         if (isActive) {
           toolbar.classList.remove('hidden');
@@ -3329,6 +3357,61 @@
         }
       }
     });
+  };
+
+  // Toggle Home Ribbon Cell Styling (Bold / Italic / Underline / Align / Number Format)
+  window.toggleExcelCellStyle = function(prop, value) {
+    if (!window.excelState) return;
+    if (!window.excelState.cellStyles) window.excelState.cellStyles = {};
+    const sel = window.excelState.selection || (window.excelState.selectedCell
+      ? { r1: window.excelState.selectedCell.r, c1: window.excelState.selectedCell.c, r2: window.excelState.selectedCell.r, c2: window.excelState.selectedCell.c }
+      : { r1: 1, c1: 0, r2: 1, c2: 0 });
+    const minR = Math.min(sel.r1, sel.r2);
+    const maxR = Math.max(sel.r1, sel.r2);
+    const minC = Math.min(sel.c1, sel.c2);
+    const maxC = Math.max(sel.c1, sel.c2);
+
+    const anchor = window.excelState.selectedCell || { r: minR, c: minC };
+    const anchorRef = `${getColLetter(anchor.c)}${anchor.r + 1}`;
+    const anchorStyle = window.excelState.cellStyles[anchorRef] || {};
+
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        const ref = `${getColLetter(c)}${r + 1}`;
+        const nextStyle = Object.assign({}, window.excelState.cellStyles[ref] || {});
+        if (prop === 'bold' || prop === 'italic' || prop === 'underline') {
+          nextStyle[prop] = !anchorStyle[prop];
+        } else if (prop === 'align') {
+          nextStyle.align = anchorStyle.align === value ? undefined : value;
+        } else if (prop === 'numFmt') {
+          nextStyle.numFmt = anchorStyle.numFmt === value ? null : value;
+        }
+        window.excelState.cellStyles[ref] = nextStyle;
+      }
+    }
+    window.persistExcelState();
+    renderExcelGrid();
+  };
+
+  // Filter Active Sheet Directly from Interactive Chart Visualization Widget
+  window.applyExcelChartFilter = function(colIdx, value) {
+    if (!window.excelState) return;
+    if (!window.excelState.filters) window.excelState.filters = {};
+    if (value === null || value === undefined || value === '') {
+      delete window.excelState.filters[colIdx];
+    } else {
+      window.excelState.filters[colIdx] = [String(value)];
+    }
+    if (colIdx === 7 && window.excelState.slicerActive && typeof window.renderExcelSlicerButtons === 'function') {
+      window.excelState.activeSlicerFilter = value ? String(value) : null;
+      window.renderExcelSlicerButtons();
+    }
+    window.persistExcelState();
+    renderExcelGrid();
+    checkExcelAutoTrigger();
+    if (value) {
+      showExcelToast(`Filtered spreadsheet to '${value}'.`, 'info');
+    }
   };
 
   // Insert Hyperlink Modal Handlers (Tasks 12 & 13)
@@ -3475,45 +3558,18 @@
     window.closeExcelDataValidationPopup();
   };
 
-  // Clustered Column Chart Handlers (Task 18)
+  // Interactive Chart Visualization Widget Trigger (Task 18 & Insert > Chart)
   window.insertExcelChart = function() {
     window.excelState.chartInserted = true;
-    const modal = document.getElementById('excelChartModal');
-    if (modal) {
-      modal.classList.remove('hidden');
-      const displayArea = document.getElementById('excelChartDisplayArea');
-      if (displayArea) {
-        const data = window.BIKE_SALES_MASTER.slice(1);
-        const revenueByCountry = {};
-        data.forEach(r => {
-          const country = r[7];
-          const rev = parseFloat(r[17]) || 0;
-          revenueByCountry[country] = (revenueByCountry[country] || 0) + rev;
-        });
-        const countries = Object.keys(revenueByCountry);
-        const maxRev = Math.max(...Object.values(revenueByCountry), 1);
-
-        displayArea.innerHTML = `
-          <div class="h-56 w-full flex items-end justify-between gap-4 px-6 pt-6 pb-2">
-            ${countries.map(c => {
-              const val = revenueByCountry[c];
-              const heightPct = Math.round((val / maxRev) * 80) + 15;
-              return `
-                <div class="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
-                  <span class="text-[11px] font-mono font-bold text-amber-700 opacity-90">$${val.toLocaleString()}</span>
-                  <div class="w-full bg-gradient-to-t from-amber-600 to-amber-400 rounded-t-lg transition-all duration-300 group-hover:from-amber-500 group-hover:to-amber-300 shadow-md" style="height: ${heightPct}%;"></div>
-                  <span class="text-[11px] font-semibold text-slate-700 text-center truncate w-full" title="${c}">${c}</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      }
-    }
+    try {
+      window.dispatchEvent(new CustomEvent('excelchartwidgetopen', {
+        detail: { preset: 'revenue-by-country', source: 'ribbon' }
+      }));
+    } catch (_e) {}
     window.persistExcelState();
     renderExcelGrid();
     checkExcelAutoTrigger();
-    showExcelToast("Clustered Column Chart generated: Revenue by Country visual report open.", "success");
+    showExcelToast("Interactive Chart Visualizer active: Select any columns or switch between Bar & Pie views in real time.", "success");
   };
 
   window.closeExcelChartModal = function() {

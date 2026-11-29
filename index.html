@@ -3920,125 +3920,8 @@
           </div>
         </div>
 
-        <!-- Excel Ribbon Tabs & Tools -->
-        <div class="bg-[#f3f4f6] border-b border-slate-300 shrink-0 select-none">
-          <!-- Ribbon Tabs -->
-          <div class="flex items-center px-2 pt-1 gap-1 border-b border-slate-300 text-xs">
-            <button id="excelRibbonTab-home" onclick="window.switchExcelRibbonTab('home')" class="excel-ribbon-tab px-3 py-1 font-bold text-emerald-800 border-b-2 border-emerald-600 bg-white rounded-t-sm shadow-xs transition">Home</button>
-            <button id="excelRibbonTab-insert" onclick="window.switchExcelRibbonTab('insert')" class="excel-ribbon-tab px-3 py-1 font-semibold text-slate-600 hover:text-slate-900 transition">Insert</button>
-            <button id="excelRibbonTab-data" onclick="window.switchExcelRibbonTab('data')" class="excel-ribbon-tab px-3 py-1 font-semibold text-slate-600 hover:text-slate-900 transition">Data</button>
-            <button id="excelRibbonTab-formulas" onclick="window.switchExcelRibbonTab('formulas')" class="excel-ribbon-tab px-3 py-1 font-semibold text-slate-600 hover:text-slate-900 transition">Formulas</button>
-            <button id="excelRibbonTab-view" onclick="window.switchExcelRibbonTab('view')" class="excel-ribbon-tab px-3 py-1 font-semibold text-slate-600 hover:text-slate-900 transition">View</button>
-          </div>
-
-          <!-- Home Ribbon Toolbar (Default) -->
-          <div id="excelRibbonHomeToolbar" class="p-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <!-- Font & Styling Group -->
-            <div class="flex items-center space-x-0.5 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center font-bold" title="Bold">B</button>
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center italic font-serif" title="Italic">I</button>
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center underline" title="Underline">U</button>
-            </div>
-
-            <!-- Alignment Group -->
-            <div class="flex items-center space-x-0.5 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center" title="Align Left">
-                <i class="ph ph-text-align-left"></i>
-              </button>
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center" title="Align Center">
-                <i class="ph ph-text-align-center"></i>
-              </button>
-              <button class="w-6 h-6 rounded hover:bg-slate-100 flex items-center justify-center" title="Align Right">
-                <i class="ph ph-text-align-right"></i>
-              </button>
-            </div>
-
-            <!-- Number Formatting Group -->
-            <div class="flex items-center space-x-1 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm">
-              <button class="px-1.5 py-0.5 rounded hover:bg-slate-100 font-bold text-slate-700" title="Currency Format">$</button>
-              <button class="px-1.5 py-0.5 rounded hover:bg-slate-100 font-bold text-slate-700" title="Percent Format">%</button>
-              <button class="px-1.5 py-0.5 rounded hover:bg-slate-100 font-bold text-slate-700" title="Comma Separator">,</button>
-            </div>
-
-            <!-- Conditional Formatting Group -->
-            <div class="relative">
-              <button id="btnExcelCfTrigger" onclick="openConditionalFormattingMenu(event)" class="px-2.5 py-1 rounded bg-white hover:bg-slate-50 border border-slate-200 shadow-sm font-semibold flex items-center gap-1.5 text-xs text-slate-700">
-                <i class="ph ph-paint-brush-broad text-emerald-600 font-bold"></i>
-                <span>Conditional Formatting</span>
-                <i class="ph ph-caret-down text-[10px]"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Insert Ribbon Toolbar -->
-          <div id="excelRibbonInsertToolbar" class="hidden p-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <!-- Tables & Links Group -->
-            <div class="flex items-center space-x-1.5 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button id="ribbonBtnFormatTable" onclick="applyExcelTableFormat()" class="px-2.5 py-1 rounded hover:bg-blue-50 text-xs font-bold text-blue-700 flex items-center gap-1.5 transition" title="Format Table">
-                <i class="ph ph-table text-sm"></i> Format Table
-              </button>
-              <button id="ribbonBtnInsertLink" onclick="openExcelHyperlinkModal()" class="px-2.5 py-1 rounded hover:bg-indigo-50 text-xs font-bold text-indigo-700 flex items-center gap-1.5 transition" title="Insert Link">
-                <i class="ph ph-link text-sm"></i> Insert Link
-              </button>
-            </div>
-
-            <!-- Charts & Visualizations Group -->
-            <div class="flex items-center space-x-1.5 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button id="ribbonBtnChart" onclick="insertExcelChart()" class="px-2.5 py-1 rounded hover:bg-amber-50 text-xs font-bold text-amber-700 flex items-center gap-1.5 transition" title="Chart">
-                <i class="ph ph-chart-bar text-sm"></i> Chart
-              </button>
-              <button id="ribbonBtnSlicer" onclick="insertExcelSlicer()" class="px-2.5 py-1 rounded hover:bg-teal-50 text-xs font-bold text-teal-700 flex items-center gap-1.5 transition" title="Slicer">
-                <i class="ph ph-funnel-simple text-sm"></i> Slicer
-              </button>
-            </div>
-
-            <!-- PivotTable Group -->
-            <button id="ribbonBtnPivotTable" onclick="openExcelPivotModal()" class="px-3 py-1 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 font-bold text-emerald-800 text-xs flex items-center gap-1.5 shadow-sm transition" title="PivotTable Studio">
-              <i class="ph ph-chart-polar text-sm"></i> PivotTable Studio
-            </button>
-          </div>
-
-          <!-- Data Ribbon Toolbar -->
-          <div id="excelRibbonDataToolbar" class="hidden p-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <div class="flex items-center space-x-1 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button onclick="applyExcelSort(window.excelState.selectedCell ? window.excelState.selectedCell.c : 7, 'asc')" class="px-2.5 py-1 rounded hover:bg-slate-100 text-xs font-semibold flex items-center gap-1" title="Sort A-Z">
-                <i class="ph ph-sort-ascending text-emerald-600"></i> Sort A-Z
-              </button>
-              <button onclick="applyExcelSort(window.excelState.selectedCell ? window.excelState.selectedCell.c : 18, 'desc')" class="px-2.5 py-1 rounded hover:bg-slate-100 text-xs font-semibold flex items-center gap-1" title="Sort Z-A">
-                <i class="ph ph-sort-descending text-emerald-600"></i> Sort Z-A
-              </button>
-              <button onclick="clearAllExcelFilters()" class="px-2.5 py-1 rounded hover:bg-slate-100 text-xs font-semibold text-rose-600 flex items-center gap-1" title="Clear Filters">
-                <i class="ph ph-x-circle"></i> Clear Filters
-              </button>
-            </div>
-
-            <div class="flex items-center space-x-1 bg-white p-1 rounded border border-slate-200 shadow-sm">
-              <button onclick="applyExcelDataValidation()" class="px-2.5 py-1 rounded hover:bg-emerald-50 text-xs font-bold text-emerald-700 flex items-center gap-1.5" title="Validation">
-                <i class="ph ph-check-square"></i> Validation
-              </button>
-              <button onclick="triggerExcelFlashFill()" class="px-2.5 py-1 rounded hover:bg-indigo-50 text-xs font-bold text-indigo-700 flex items-center gap-1.5" title="Flash Fill">
-                <i class="ph ph-lightning"></i> Flash Fill
-              </button>
-            </div>
-          </div>
-
-          <!-- Formulas Ribbon Toolbar -->
-          <div id="excelRibbonFormulasToolbar" class="hidden p-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <button onclick="applyExcelAutoSum()" class="px-3 py-1 rounded bg-white hover:bg-slate-50 border border-slate-200 font-bold text-emerald-800 text-xs flex items-center gap-1.5 shadow-sm">
-              <span class="text-emerald-700 text-sm">Σ</span> AutoSum
-            </button>
-            <button onclick="openExcelCheatSheetModal()" class="px-3 py-1 rounded bg-white hover:bg-slate-50 border border-slate-200 font-bold text-slate-700 text-xs flex items-center gap-1.5 shadow-sm">
-              <i class="ph ph-function text-blue-600 text-sm"></i> Formulas Catalog
-            </button>
-          </div>
-
-          <!-- View Ribbon Toolbar -->
-          <div id="excelRibbonViewToolbar" class="hidden p-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <button onclick="showExcelToast('Normal Grid View Active', 'info')" class="px-3 py-1 rounded bg-white hover:bg-slate-50 border border-slate-200 font-semibold text-xs flex items-center gap-1.5 shadow-sm">
-              <i class="ph ph-grid-four text-slate-600"></i> Normal Grid
-            </button>
-          </div>
-        </div>
+        <!-- Excel Ribbon Tabs & Tools (Mounted via React ExcelRibbon with Material 3 Expressive motion) -->
+        <div id="excelRibbonMount" class="shrink-0 select-none"></div>
 
         <!-- Formula Bar -->
         <div class="bg-white px-3 py-1.5 border-b border-slate-300 flex items-center space-x-2 shrink-0 select-none text-xs">
@@ -4089,9 +3972,12 @@
         </div>
 
         <!-- Spreadsheet Table Grid Area -->
-        <div id="excelTableContainer" tabindex="0" class="flex-1 overflow-auto bg-[#e5e7eb] relative focus:outline-none">
+        <div id="excelTableContainer" tabindex="0" class="flex-1 min-h-[160px] overflow-auto bg-[#e5e7eb] relative focus:outline-none">
           <!-- Interactive Table Grid Injected by JavaScript -->
         </div>
+
+        <!-- Real-Time Interactive Chart Visualization Widget (Mounted via React ExcelChartWidget) -->
+        <div id="excelChartWidgetSlot" class="shrink-0"></div>
 
         <!-- Bottom Sheet Tabs Bar & Quick Statistics -->
         <div class="bg-[#f3f4f6] px-3 py-1.5 border-t border-slate-300 flex items-center justify-between shrink-0 select-none text-xs text-slate-600">

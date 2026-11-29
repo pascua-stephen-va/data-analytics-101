@@ -632,19 +632,6 @@ export function ClassAccessGate() {
             )}
           </AnimatePresence>
         </div>
-
-        {/* Discreet Instructor Footer Row */}
-        <div className="px-6 py-3.5 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-          <span>@gmail.com VA accounts only</span>
-          <button
-            type="button"
-            disabled={signingIn}
-            onClick={() => void handleGoogleSignIn(true)}
-            className="font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Instructor sign in
-          </button>
-        </div>
       </motion.div>
     </motion.div>
       )}

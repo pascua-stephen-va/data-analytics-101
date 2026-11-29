@@ -17,6 +17,8 @@ import {
   type SqlLabKey,
 } from './components/SqlEditorAssist';
 import { LabExerciseDots } from './components/LabExerciseDots';
+import { ExcelRibbon } from './components/ExcelRibbon';
+import { ExcelChartWidget } from './components/ExcelChartWidget';
 import { HeaderCountdownTimer } from './components/HeaderCountdownTimer';
 import {
   ExpiredExportBanner,
@@ -154,6 +156,12 @@ function AppPortals() {
     useState<HTMLElement | null>(null);
   const [footerInstructorSlot, setFooterInstructorSlot] =
     useState<HTMLElement | null>(null);
+  const [excelRibbonSlot, setExcelRibbonSlot] = useState<HTMLElement | null>(
+    null,
+  );
+  const [excelChartSlot, setExcelChartSlot] = useState<HTMLElement | null>(
+    null,
+  );
 
   useEffect(() => {
     setThemeSlots(mapVariantSlots('.theme-toggle-slot', 'themeVariant'));
@@ -269,6 +277,17 @@ function AppPortals() {
       setFooterInstructorSlot(instructorFooterEl);
     }
 
+    const ribbonEl = document.getElementById('excelRibbonMount');
+    if (ribbonEl) {
+      ribbonEl.innerHTML = '';
+      setExcelRibbonSlot(ribbonEl);
+    }
+
+    const chartWidgetEl = document.getElementById('excelChartWidgetSlot');
+    if (chartWidgetEl) {
+      setExcelChartSlot(chartWidgetEl);
+    }
+
     const cleanupSplitters = initAllLabSplitters();
     return () => {
       cleanupSplitters();
@@ -328,6 +347,14 @@ function AppPortals() {
           <FooterInstructorTrigger />,
           footerInstructorSlot,
           'footer-instructor-trigger',
+        )}
+      {excelRibbonSlot &&
+        createPortal(<ExcelRibbon />, excelRibbonSlot, 'excel-ribbon')}
+      {excelChartSlot &&
+        createPortal(
+          <ExcelChartWidget />,
+          excelChartSlot,
+          'excel-chart-widget',
         )}
       {typeof document !== 'undefined' &&
         createPortal(<ResilienceBanners />, document.body, 'resilience-banners')}

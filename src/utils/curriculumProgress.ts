@@ -112,6 +112,12 @@ declare global {
       wrongTasks?: Set<number>;
       currentTaskIdx?: number;
       completedAt?: number | null;
+      activeSheet?: string;
+      sheets?: Record<string, string[][]>;
+      filters?: Record<string, string[]>;
+      activeRibbonTab?: string;
+      selectedCell?: { r: number; c: number } | null;
+      cellStyles?: Record<string, Record<string, unknown>>;
     };
     EXERCISES_20?: Array<unknown>;
     selectCurriculumModule?: (moduleId: CurriculumModuleId) => void;

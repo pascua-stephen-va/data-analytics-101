@@ -1045,8 +1045,8 @@
           <button id="tabBtnOrderingExercises" onclick="window.switchOrderingTab('exercises')" class="flex-1 py-1.5 px-3 rounded-lg transition-all ${orderingState.activeTab === 'exercises' ? 'bg-white dark:bg-[#1e293b] text-indigo-700 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">
             Exercises (${orderingState.completedSteps.size}/10)
           </button>
-          <button id="tabBtnOrderingCompletion" onclick="window.switchOrderingTab('completion')" class="py-1.5 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 ${orderingState.activeTab === 'completion' ? 'bg-indigo-600 text-white font-black shadow-sm' : (isAllDone ? 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-bold' : 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600')}">
-            <i class="ph ph-check-circle-fill text-sm"></i> Completion
+          <button id="tabBtnOrderingCompletion" onclick="window.switchOrderingTab('completion')" class="py-1.5 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${orderingState.activeTab === 'completion' ? 'bg-indigo-600 text-white font-black shadow-sm' : (isAllDone ? 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-bold' : 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600')}">
+            <i class="ph ph-trophy-fill text-sm"></i> Module Results
           </button>
         </div>
       </div>

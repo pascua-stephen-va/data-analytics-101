@@ -808,8 +808,8 @@
           <button id="tabBtnMoviesExercises" onclick="window.switchMoviesTab('exercises')" class="flex-1 py-1.5 px-3 rounded-lg transition-all ${moviesState.activeTab === 'exercises' ? 'bg-white dark:bg-[#1e293b] text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">
             Exercises (${moviesState.completedSteps.size}/10)
           </button>
-          <button id="tabBtnMoviesCompletion" onclick="window.switchMoviesTab('completion')" class="py-1.5 px-3 rounded-lg transition-all flex items-center gap-1.5 ${moviesState.activeTab === 'completion' ? 'bg-blue-600 text-white font-black shadow-sm' : (isAllDone ? 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 font-bold' : 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600')}">
-            <i class="ph ph-check-circle-fill text-sm"></i> Completion
+          <button id="tabBtnMoviesCompletion" onclick="window.switchMoviesTab('completion')" class="py-1.5 px-3 rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${moviesState.activeTab === 'completion' ? 'bg-blue-600 text-white font-black shadow-sm' : (isAllDone ? 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 font-bold' : 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-600')}">
+            <i class="ph ph-trophy-fill text-sm"></i> Module Results
           </button>
         </div>
       </div>

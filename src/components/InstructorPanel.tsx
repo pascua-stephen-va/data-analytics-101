@@ -341,14 +341,14 @@ export function InstructorPanel() {
 
   // Create code form state
   const [batchNumber, setBatchNumber] = useState('101');
+  const [useCustomCode, setUseCustomCode] = useState(false);
   const [codeInput, setCodeInput] = useState(() => generateSuggestedCode('101'));
+  const [customCodeInput, setCustomCodeInput] = useState('');
   const [startsAtInput, setStartsAtInput] = useState(() =>
     formatDateTimeLocal(new Date()),
   );
   const [durationValue, setDurationValue] = useState('24');
   const [durationUnit, setDurationUnit] = useState<'hours' | 'days'>('hours');
-  const [selectedModules, setSelectedModules] =
-    useState<CurriculumModuleId[]>(ALL_MODULE_IDS);
   const [selectedExamMode, setSelectedExamMode] = useState<ExamMode>('practice');
   const [creating, setCreating] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -771,31 +771,27 @@ export function InstructorPanel() {
     editingStudent || timeEditTarget || resetTargetStudent || deleteTarget,
   );
 
-  const toggleModule = (modId: CurriculumModuleId) => {
-    setSelectedModules((prev) =>
-      prev.includes(modId)
-        ? prev.filter((id) => id !== modId)
-        : [...prev, modId],
-    );
-  };
-
-  const applyPreset = (val: number, unit: 'hours' | 'days') => {
-    setDurationValue(String(val));
-    setDurationUnit(unit);
-  };
-
   const handleCreateCode = async (e: FormEvent) => {
     e.preventDefault();
     setPanelError(null);
     setPanelSuccess(null);
 
-    const cleanCode = sanitizeClassCode(codeInput);
+    const rawCode = useCustomCode ? customCodeInput : codeInput;
+    const cleanCode = sanitizeClassCode(rawCode);
     const cleanBatch = batchNumber.trim().slice(0, 16);
     const parsedDuration = Number(durationValue);
 
     if (cleanCode.length < 3) {
       setPanelError(
-        'Access code must be at least 3 characters (letters, numbers, dashes).',
+        useCustomCode
+          ? 'Custom access code must be at least 3 characters (letters, numbers, dashes, underscores).'
+          : 'Access code must be at least 3 characters (letters, numbers, dashes).',
+      );
+      return;
+    }
+    if (codes.some((c) => c.code === cleanCode)) {
+      setPanelError(
+        `Access code "${cleanCode}" already exists. Please choose a different code.`,
       );
       return;
     }
@@ -805,10 +801,6 @@ export function InstructorPanel() {
     }
     if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
       setPanelError('Duration must be greater than 0.');
-      return;
-    }
-    if (selectedModules.length === 0) {
-      setPanelError('Select at least one module to unlock.');
       return;
     }
 
@@ -830,7 +822,7 @@ export function InstructorPanel() {
       await setDoc(doc(db, 'class_codes', cleanCode), {
         code: cleanCode,
         batchNumber: cleanBatch,
-        allowedModules: selectedModules,
+        allowedModules: ALL_MODULE_IDS,
         startsAt: Timestamp.fromDate(startDate),
         expiresAt: Timestamp.fromDate(endDate),
         active: true,
@@ -842,7 +834,11 @@ export function InstructorPanel() {
       setPanelSuccess(
         `Created ${cleanCode} for Batch ${cleanBatch} (${selectedExamMode === 'exam' ? 'Exam Mode' : 'Practice Mode'}).`,
       );
-      setCodeInput(generateSuggestedCode(cleanBatch));
+      if (useCustomCode) {
+        setCustomCodeInput('');
+      } else {
+        setCodeInput(generateSuggestedCode(cleanBatch));
+      }
       setStartsAtInput(formatDateTimeLocal(new Date()));
     } catch (error) {
       const info = buildFirestoreErrorInfo(error, OperationType.WRITE, docPath);
@@ -1842,50 +1838,85 @@ export function InstructorPanel() {
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                         Generate New Class Access Code
                       </h3>
-                      <div className="flex items-center gap-1.5 text-[11px]">
-                        <span className="text-slate-500 dark:text-slate-400 mr-1">
-                          Quick duration:
-                        </span>
-                        {[
-                          { label: '3h', val: 3, unit: 'hours' as const },
-                          { label: '24h', val: 24, unit: 'hours' as const },
-                          { label: '3d', val: 3, unit: 'days' as const },
-                          { label: '7d', val: 7, unit: 'days' as const },
-                        ].map((preset) => (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => applyPreset(preset.val, preset.unit)}
-                            className="no-ripple px-2 py-1 rounded-lg font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer"
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
+                      <div className="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-[#0c111b] border border-slate-200 dark:border-slate-800 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUseCustomCode(false);
+                            setPanelError(null);
+                          }}
+                          className={`no-ripple px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                            !useCustomCode
+                              ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Auto-Generated
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUseCustomCode(true);
+                            setPanelError(null);
+                          }}
+                          className={`no-ripple px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                            useCustomCode
+                              ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Custom Access Code
+                        </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
                       <div className="space-y-1">
                         <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                          Access Code
+                          {useCustomCode ? 'Custom Access Code' : 'Access Code'}
                         </label>
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={codeInput}
-                            onChange={(e) => setCodeInput(sanitizeClassCode(e.target.value))}
-                            placeholder="BATCH101-7K9P"
-                            className="no-ripple flex-1 min-w-0 px-3 py-2 rounded-xl font-mono font-bold uppercase bg-slate-50 dark:bg-[#0c111b] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setCodeInput(generateSuggestedCode(batchNumber))}
-                            title="Generate random code"
-                            className="no-ripple px-2.5 py-2 rounded-xl font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
-                          >
-                            New
-                          </button>
-                        </div>
+                        {useCustomCode ? (
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={customCodeInput}
+                              onChange={(e) =>
+                                setCustomCodeInput(sanitizeClassCode(e.target.value))
+                              }
+                              placeholder="e.g. VA-BATCH101"
+                              maxLength={32}
+                              className="no-ripple flex-1 min-w-0 px-3 py-2 rounded-xl font-mono font-bold uppercase bg-slate-50 dark:bg-[#0c111b] border border-blue-400/80 dark:border-blue-500/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                            />
+                            {customCodeInput && (
+                              <button
+                                type="button"
+                                onClick={() => setCustomCodeInput('')}
+                                title="Clear custom code"
+                                className="no-ripple px-2.5 py-2 rounded-xl font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={codeInput}
+                              onChange={(e) => setCodeInput(sanitizeClassCode(e.target.value))}
+                              placeholder="BATCH101-7K9P"
+                              className="no-ripple flex-1 min-w-0 px-3 py-2 rounded-xl font-mono font-bold uppercase bg-slate-50 dark:bg-[#0c111b] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setCodeInput(generateSuggestedCode(batchNumber))}
+                              title="Generate random code"
+                              className="no-ripple px-2.5 py-2 rounded-xl font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+                            >
+                              New
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-1">
@@ -1944,36 +1975,6 @@ export function InstructorPanel() {
                             <option value="days">Days</option>
                           </select>
                         </div>
-                      </div>
-                    </div>
-
-                    {/* Allowed Modules Checkboxes */}
-                    <div className="space-y-2">
-                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Allowed Modules
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                        {MODULE_DEFINITIONS.map((mod) => {
-                          const checked = selectedModules.includes(mod.id);
-                          return (
-                            <label
-                              key={mod.id}
-                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
-                                checked
-                                  ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700/70 text-slate-900 dark:text-white font-semibold'
-                                  : 'bg-slate-50 dark:bg-[#0c111b] border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleModule(mod.id)}
-                                className="rounded accent-blue-600"
-                              />
-                              <span className="truncate">{mod.chartLabel}</span>
-                            </label>
-                          );
-                        })}
                       </div>
                     </div>
 

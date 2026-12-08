@@ -359,13 +359,22 @@ export function ExcelChartWidget() {
       setPanelMode((prev) => (prev === 'collapsed' ? 'split' : 'collapsed'));
     };
 
+    const handleResetWidget = () => {
+      setActiveCategory(null);
+      setChartType('bar');
+      setAggregation('sum');
+      setSnapshot(readLiveSheetSnapshot());
+    };
+
     window.addEventListener('exceldatachange', refreshData);
     window.addEventListener('excelchartwidgetopen', handleOpenFromRibbon);
     window.addEventListener('excelchartwidgettoggle', handleTogglePanel);
+    window.addEventListener('excelchartwidgetreset', handleResetWidget);
     return () => {
       window.removeEventListener('exceldatachange', refreshData);
       window.removeEventListener('excelchartwidgetopen', handleOpenFromRibbon);
       window.removeEventListener('excelchartwidgettoggle', handleTogglePanel);
+      window.removeEventListener('excelchartwidgetreset', handleResetWidget);
     };
   }, []);
 

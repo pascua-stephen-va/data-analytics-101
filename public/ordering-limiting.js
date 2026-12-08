@@ -1994,30 +1994,60 @@
   };
 
   function retryOrderingLab() {
-    orderingState.completedSteps.clear();
-    orderingState.wrongSteps.clear();
-    orderingState.submittedQueries = {};
-    orderingState.completedAt = null;
-    orderingState.activeStep = 1;
-    orderingState.activeTab = 'exercises';
-    orderingState.currentQuery = '';
-    orderingState.lastQueryResults = null;
-    persistState(true);
-    renderOrderingHeader();
-    renderOrderingLeftPane();
-    renderOrderingResultsPane();
-    updateOrderingSubmitButtonState();
-    updateOrderingHomeScreenCardProgress();
-    showOrderingNotification("Activity reset for a fresh attempt! You have unlimited retries.");
+    resetOrderingLab(true, { openExercises: true });
   }
   window.retryOrderingLab = retryOrderingLab;
 
-  function resetOrderingLab(fullReset = false) {
+  function resetOrderingLab(fullReset = false, options = {}) {
+    const openExercises = Boolean(options && options.openExercises);
+    const input = document.getElementById('orderingSqlInput');
+    const highlight = document.getElementById('orderingSqlHighlight');
+    const badge = document.getElementById('orderingSqlStatusBadge');
+
     if (fullReset) {
-      if (confirm("Reset all Module 3 progress? This will clear your completed exercises.")) {
-        retryOrderingLab();
-        showOrderingNotification("Module 3 has been reset.");
+      resetOrderingStateInMemory();
+      orderingState.isLabStarted = openExercises;
+      orderingState.activeTab = openExercises ? 'exercises' : 'intro';
+      orderingState.viewMode = 'table';
+      orderingState.activeDataTab = 'moons';
+
+      if (input) input.value = '';
+      if (highlight) highlight.innerHTML = '';
+      if (badge) {
+        badge.className = 'hidden';
+        badge.textContent = '';
       }
+      if (typeof window.updateOrderingLineNumbers === 'function') {
+        window.updateOrderingLineNumbers();
+      }
+
+      const overlay = document.getElementById('orderingStartLabOverlay');
+      if (overlay) {
+        if (openExercises) {
+          overlay.style.setProperty('display', 'none', 'important');
+          overlay.style.setProperty('opacity', '0', 'important');
+          overlay.style.setProperty('pointer-events', 'none', 'important');
+          overlay.classList.add('hidden');
+        } else {
+          overlay.classList.remove('hidden');
+          overlay.style.removeProperty('display');
+          overlay.style.setProperty('opacity', '1', 'important');
+          overlay.style.setProperty('pointer-events', 'auto', 'important');
+        }
+      }
+
+      persistState(true);
+      renderOrderingHeader();
+      renderOrderingLeftPane();
+      renderOrderingRightPane();
+      updateDataTabButtons();
+      updateOrderingSubmitButtonState();
+      updateOrderingHomeScreenCardProgress();
+      showOrderingNotification(
+        openExercises
+          ? "Module 3 reset for a fresh attempt! All typed queries cleared."
+          : "Module 3 has been completely reset (including all typed queries)."
+      );
       return;
     }
 
@@ -2026,11 +2056,22 @@
     if (!currentEx) return;
     orderingState.completedSteps.delete(currentEx.id);
     orderingState.wrongSteps.delete(currentEx.id);
+    if (orderingState.submittedQueries) {
+      delete orderingState.submittedQueries[String(currentEx.id)];
+    }
+    orderingState.completedAt = null;
     orderingState.currentQuery = '';
     orderingState.lastQueryResults = null;
-    const input = document.getElementById('orderingSqlInput');
     if (input) input.value = '';
-    persistState();
+    if (highlight) highlight.innerHTML = '';
+    if (badge) {
+      badge.className = 'hidden';
+      badge.textContent = '';
+    }
+    if (typeof window.updateOrderingLineNumbers === 'function') {
+      window.updateOrderingLineNumbers();
+    }
+    persistState(true);
     renderOrderingHeader();
     renderOrderingLeftPane();
     renderOrderingRightPane();

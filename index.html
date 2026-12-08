@@ -2848,6 +2848,10 @@
                 <button onclick="showExcelActivityOverviewModal()" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-semibold gap-1 rounded-xl" title="View details and objectives">
                   <i class="ph ph-info font-bold text-sm"></i>
                 </button>
+                <button type="button" onclick="window.requestModuleReset ? window.requestModuleReset('excel') : (window.resetExcelLab && window.resetExcelLab(true))" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-bold gap-1 border-rose-500/40 hover:bg-rose-950/40 text-rose-300 rounded-xl transition cursor-pointer" title="Reset entire module (clear progress &amp; typed formulas)" aria-label="Reset Module 1">
+                  <i class="ph ph-arrows-counter-clockwise font-bold text-sm"></i>
+                  <span class="hidden sm:inline">Reset</span>
+                </button>
               </div>
               <div id="moduleExportSlotExcel" class="module-export-slot" data-export-module="excel"></div>
             </div>
@@ -2925,6 +2929,10 @@
                 </button>
                 <button onclick="showActivityOverviewModal()" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-semibold gap-1 rounded-xl" title="View details and objectives">
                   <i class="ph ph-info font-bold text-sm"></i>
+                </button>
+                <button type="button" onclick="window.requestModuleReset ? window.requestModuleReset('sql_world') : (window.resetLab && window.resetLab(true))" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-bold gap-1 border-rose-500/40 hover:bg-rose-950/40 text-rose-300 rounded-xl transition cursor-pointer" title="Reset entire module (clear progress &amp; typed SQL queries)" aria-label="Reset Module 2">
+                  <i class="ph ph-arrows-counter-clockwise font-bold text-sm"></i>
+                  <span class="hidden sm:inline">Reset</span>
                 </button>
               </div>
               <div id="moduleExportSlotSqlWorld" class="module-export-slot" data-export-module="sql_world"></div>
@@ -3004,6 +3012,10 @@
                 </button>
                 <button onclick="showOrderingActivityOverviewModal()" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-semibold gap-1 border-indigo-700/60 hover:bg-indigo-900/30 rounded-xl" title="View details and objectives">
                   <i class="ph ph-info font-bold text-sm"></i>
+                </button>
+                <button type="button" onclick="window.requestModuleReset ? window.requestModuleReset('sql_ordering') : (window.resetOrderingLab && window.resetOrderingLab(true))" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-bold gap-1 border-rose-500/40 hover:bg-rose-950/40 text-rose-300 rounded-xl transition cursor-pointer" title="Reset entire module (clear progress &amp; typed SQL queries)" aria-label="Reset Module 3">
+                  <i class="ph ph-arrows-counter-clockwise font-bold text-sm"></i>
+                  <span class="hidden sm:inline">Reset</span>
                 </button>
               </div>
               <div id="moduleExportSlotOrdering" class="module-export-slot" data-export-module="sql_ordering"></div>
@@ -3089,6 +3101,10 @@
                 </button>
                 <button onclick="showMoviesActivityOverviewModal()" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-semibold gap-1 border-blue-700/60 hover:bg-blue-900/30 text-blue-200 rounded-xl" title="View details and objectives">
                   <i class="ph ph-info font-bold text-sm"></i>
+                </button>
+                <button type="button" onclick="window.requestModuleReset ? window.requestModuleReset('sql_movies') : (window.resetMoviesLab && window.resetMoviesLab(true))" class="m3-btn m3-btn-outlined py-3 px-3 text-xs font-bold gap-1 border-rose-500/40 hover:bg-rose-950/40 text-rose-300 rounded-xl transition cursor-pointer" title="Reset entire module (clear progress, typed queries &amp; notes)" aria-label="Reset Module 4">
+                  <i class="ph ph-arrows-counter-clockwise font-bold text-sm"></i>
+                  <span class="hidden sm:inline">Reset</span>
                 </button>
               </div>
               <div id="moduleExportSlotMovies" class="module-export-slot" data-export-module="sql_movies"></div>
@@ -7937,90 +7953,100 @@
       }
     }
 
-    function resetLab(fullReset = false) {
+    function resetLab(fullReset = false, options = {}) {
+      const openExercises = Boolean(options && options.openExercises);
+      const input = document.getElementById('sqlInput');
+      const highlight = document.getElementById('sqlHighlight');
+      const badge = document.getElementById('sqlStatusBadge');
+
       if (fullReset) {
         activeStep = 1;
         completedSteps.clear();
         wrongSteps.clear();
         submittedSqlWorldQueries = {};
         sqlWorldCompletedAt = null;
-        persistSqlLabState(true);
         step1ChecklistState = [false, false, false, false];
-        labStarted = false;
-        const input = document.getElementById('sqlInput');
-        const highlight = document.getElementById('sqlHighlight');
+        lastQueryResults = null;
+        lastQueriedTable = null;
+        labStarted = openExercises;
+
         if (input) input.value = '';
         if (highlight) highlight.innerHTML = '';
+        if (badge) {
+          badge.className = 'hidden';
+          badge.textContent = '';
+        }
+        setViewMode('table');
+        selectDataTab('Results');
         clearResultsView();
         updateLineNumbers();
 
         const overlay = document.getElementById('startLabOverlay');
         if (overlay) {
-          overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+          if (openExercises) {
+            overlay.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+          } else {
+            overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+          }
         }
 
         const btnExercises = document.getElementById('tabBtnExercises');
-        if (btnExercises) btnExercises.classList.add('hidden');
+        if (btnExercises) {
+          btnExercises.classList.toggle('hidden', !openExercises);
+        }
+        const btnCompletion = document.getElementById('tabBtnCompletion');
+        if (btnCompletion) btnCompletion.classList.add('hidden');
+        const moduleCompletedBadge = document.getElementById('sqlBtnModuleCompleted');
+        if (moduleCompletedBadge) {
+          moduleCompletedBadge.classList.add('hidden');
+          moduleCompletedBadge.classList.remove('inline-flex');
+        }
 
-        switchNavTab('intro');
+        persistSqlLabState(true);
+        if (openExercises) {
+          loadStep(1);
+          switchNavTab('exercises');
+          showNotification("Module 2 reset for a fresh attempt! All typed queries cleared.");
+        } else {
+          switchNavTab('intro');
+          showNotification("Module 2 has been completely reset (including all typed queries).");
+        }
         renderAccordion();
         updateProgressIndicators();
         updateHomeScreenProgress();
         updateEditorSubmitButtonState();
-        showNotification("Lab reset. Click Start Lab to begin.");
         return;
       }
 
       // Default: Reset CURRENT QUESTION ONLY (do not reset back to start / Question #1)
       completedSteps.delete(activeStep);
       wrongSteps.delete(activeStep);
+      delete submittedSqlWorldQueries[String(activeStep)];
+      sqlWorldCompletedAt = null;
+      lastQueryResults = null;
       if (activeStep === 1) {
         step1ChecklistState = [false, false, false, false];
       }
-      const input = document.getElementById('sqlInput');
-      const highlight = document.getElementById('sqlHighlight');
       if (input) input.value = '';
       if (highlight) highlight.innerHTML = '';
+      if (badge) {
+        badge.className = 'hidden';
+        badge.textContent = '';
+      }
       clearResultsView();
       updateLineNumbers();
 
-      persistSqlLabState();
+      persistSqlLabState(true);
       renderAccordion();
       updateProgressIndicators();
       updateHomeScreenProgress();
       updateEditorSubmitButtonState();
       showNotification(`Exercise ${activeStep} has been reset. You can try again.`);
     }
+    window.resetLab = resetLab;
 
     function retryLab() {
-      activeStep = 1;
-      completedSteps.clear();
-      wrongSteps.clear();
-      persistSqlLabState();
-      step1ChecklistState = [false, false, false, false];
-      labStarted = true;
-      const input = document.getElementById('sqlInput');
-      const highlight = document.getElementById('sqlHighlight');
-      if (input) input.value = '';
-      if (highlight) highlight.innerHTML = '';
-      clearResultsView();
-      updateLineNumbers();
-
-      const overlay = document.getElementById('startLabOverlay');
-      if (overlay) {
-        overlay.classList.add('hidden', 'opacity-0', 'pointer-events-none');
-      }
-
-      const btnExercises = document.getElementById('tabBtnExercises');
-      if (btnExercises) btnExercises.classList.remove('hidden');
-
-      loadStep(1);
-      switchNavTab('exercises');
-      renderAccordion();
-      updateProgressIndicators();
-      updateHomeScreenProgress();
-      updateEditorSubmitButtonState();
-      showNotification("Activity reset for retry! You have unlimited retries.");
+      resetLab(true, { openExercises: true });
     }
 
     function loadBonusQuery(id) {

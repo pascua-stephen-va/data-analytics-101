@@ -18,12 +18,8 @@ interface ToolsMenuItem {
 
 declare global {
   interface Window {
-    resetLab?: () => void;
     openExcelShortcutsModal?: () => void;
     openExcelCheatSheetModal?: () => void;
-    resetExcelLab?: () => void;
-    resetOrderingLab?: () => void;
-    resetMoviesLab?: () => void;
   }
 }
 
@@ -47,10 +43,16 @@ function getItemsForLab(labId: HeaderToolsLabId): ToolsMenuItem[] {
         onSelect: () => window.openExcelCheatSheetModal?.(),
       },
       {
-        label: 'Reset Dataset',
+        label: 'Reset Current Exercise',
         iconClass: 'ph-arrow-clockwise',
         iconColorClass: 'text-amber-400',
-        onSelect: () => window.resetExcelLab?.(),
+        onSelect: () => window.resetExcelLab?.(false),
+      },
+      {
+        label: 'Reset Entire Module',
+        iconClass: 'ph-trash',
+        iconColorClass: 'text-rose-400',
+        onSelect: () => window.requestModuleReset?.('excel'),
       },
     ];
   }
@@ -58,10 +60,16 @@ function getItemsForLab(labId: HeaderToolsLabId): ToolsMenuItem[] {
   if (labId === 'sql_ordering') {
     return [
       {
-        label: 'Reset Exercise',
+        label: 'Reset Current Exercise',
         iconClass: 'ph-arrow-clockwise',
         iconColorClass: 'text-sky-400',
-        onSelect: () => window.resetOrderingLab?.(),
+        onSelect: () => window.resetOrderingLab?.(false),
+      },
+      {
+        label: 'Reset Entire Module',
+        iconClass: 'ph-trash',
+        iconColorClass: 'text-rose-400',
+        onSelect: () => window.requestModuleReset?.('sql_ordering'),
       },
     ];
   }
@@ -69,10 +77,16 @@ function getItemsForLab(labId: HeaderToolsLabId): ToolsMenuItem[] {
   if (labId === 'sql_movies') {
     return [
       {
-        label: 'Reset Exercise',
+        label: 'Reset Current Exercise',
         iconClass: 'ph-arrow-clockwise',
         iconColorClass: 'text-sky-400',
-        onSelect: () => window.resetMoviesLab?.(),
+        onSelect: () => window.resetMoviesLab?.(false),
+      },
+      {
+        label: 'Reset Entire Module',
+        iconClass: 'ph-trash',
+        iconColorClass: 'text-rose-400',
+        onSelect: () => window.requestModuleReset?.('sql_movies'),
       },
     ];
   }
@@ -80,10 +94,17 @@ function getItemsForLab(labId: HeaderToolsLabId): ToolsMenuItem[] {
   return [
     {
       id: 'btnResetLab',
-      label: 'Reset Exercise',
+      label: 'Reset Current Exercise',
       iconClass: 'ph-arrow-clockwise',
       iconColorClass: 'text-sky-400',
-      onSelect: () => window.resetLab?.(),
+      onSelect: () => window.resetLab?.(false),
+    },
+    {
+      id: 'btnResetWholeModule2',
+      label: 'Reset Entire Module',
+      iconClass: 'ph-trash',
+      iconColorClass: 'text-rose-400',
+      onSelect: () => window.requestModuleReset?.('sql_world'),
     },
     {
       id: 'btnInfoModal',

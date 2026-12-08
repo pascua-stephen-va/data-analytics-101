@@ -511,6 +511,8 @@ export function applyCloudModuleToLocalStorage(
     setAccountScopedItem(ACCOUNT_PROGRESS_KEYS.sqlMovies, JSON.stringify(payload), uid);
     if (typeof st.notesHtml === 'string' && st.notesHtml.length > 0) {
       setAccountScopedItem(ACCOUNT_PROGRESS_KEYS.sqlMoviesNotes, st.notesHtml, uid);
+    } else {
+      removeAccountScopedItem(ACCOUNT_PROGRESS_KEYS.sqlMoviesNotes, uid);
     }
   }
 }

@@ -744,6 +744,10 @@
     window.excelState.isCompleted = false;
     window.excelState.completedAt = null;
     window.excelState.updatedAt = 0;
+    window.excelState.activeSheet = 'BIKE_SALES';
+    window.excelState.selectedCell = { r: 1, c: 0 };
+    window.excelState.selection = { r1: 1, c1: 0, r2: 1, c2: 0 };
+    window.excelState.activeRibbonTab = 'home';
     window.excelState.cellFormulas = {};
     window.excelState.cellHyperlinks = {};
     window.excelState.cellStyles = {};
@@ -753,6 +757,7 @@
     window.excelState.dataValidationActive = false;
     window.excelState.chartInserted = false;
     window.excelState.slicerActive = false;
+    window.excelState.activeSlicerFilter = null;
     window.excelState.sortCol = null;
     window.excelState.sortDir = null;
     window.excelState.flashFillSplitDone = false;
@@ -2996,10 +3001,10 @@
     const btn100 = document.getElementById('excelBtn100Top');
     const tab100 = document.getElementById('excelTabBtnCompletion');
     if (btn100) {
-      if (isDone) btn100.classList.remove('hidden');
+      btn100.classList.toggle('hidden', !isDone);
     }
     if (tab100) {
-      if (isDone) tab100.classList.remove('hidden');
+      tab100.classList.toggle('hidden', !isDone);
     }
 
     // Also update Home Screen card progress
@@ -3650,15 +3655,69 @@
   };
 
   // Reset Lab / Question
-  window.resetExcelLab = function(fullReset = false) {
+  window.resetExcelLab = function(fullReset = false, options = {}) {
+    const openExercises = Boolean(options && options.openExercises);
     if (fullReset) {
       resetExcelStateInMemoryToDefaults();
+      window.excelState.hasStartedLab = openExercises;
+
+      const formulaInput = document.getElementById('excelFormulaInput');
+      if (formulaInput) formulaInput.value = '';
+      const slicerContainer = document.getElementById('excelSlicerContainer');
+      if (slicerContainer) slicerContainer.classList.add('hidden');
+      if (typeof window.closeExcelDataValidationPopup === 'function') window.closeExcelDataValidationPopup();
+      if (typeof window.closeExcelChartModal === 'function') window.closeExcelChartModal();
+      if (typeof window.closeExcelHyperlinkModal === 'function') window.closeExcelHyperlinkModal();
+
+      const overlay = document.getElementById('excelStartLabOverlay');
+      if (overlay) {
+        if (openExercises) {
+          overlay.style.setProperty('display', 'none', 'important');
+          overlay.style.setProperty('opacity', '0', 'important');
+          overlay.style.setProperty('pointer-events', 'none', 'important');
+          overlay.classList.add('hidden');
+        } else {
+          overlay.style.removeProperty('display');
+          overlay.style.removeProperty('opacity');
+          overlay.style.removeProperty('pointer-events');
+          overlay.classList.remove('hidden');
+        }
+      }
+
+      const tabExercises = document.getElementById('excelTabBtnExercises');
+      if (tabExercises) {
+        tabExercises.classList.toggle('hidden', !openExercises);
+      }
+
+      if (typeof window.switchExcelRibbonTab === 'function') {
+        window.switchExcelRibbonTab('home');
+      }
+      if (typeof window.switchExcelSheet === 'function') {
+        window.switchExcelSheet('BIKE_SALES');
+      }
+
       window.persistExcelState(true);
+      try {
+        window.dispatchEvent(new CustomEvent('exceldatachange'));
+        window.dispatchEvent(new CustomEvent('excelchartwidgetreset'));
+      } catch (_e) {}
 
       renderExcelGrid();
       renderExcelTask();
       updateExcelTopProgress();
-      showExcelToast("Workbook reset to initial state.", "info");
+      if (typeof updateExcelFormulaBar === 'function') {
+        updateExcelFormulaBar();
+      }
+      switchExcelNavTab(openExercises ? 'exercises' : 'intro');
+      if (typeof window.updateExcelCompletionCard === 'function') {
+        window.updateExcelCompletionCard();
+      }
+      showExcelToast(
+        openExercises
+          ? "Module 1 reset for a fresh attempt! All formulas and workbook edits cleared."
+          : "Module 1 has been completely reset (including all typed formulas & edits).",
+        "info"
+      );
       return;
     }
 
@@ -3666,6 +3725,8 @@
     const currentIdx = window.excelState.currentTaskIdx;
     window.excelState.completedTasks.delete(currentIdx);
     window.excelState.wrongTasks.delete(currentIdx);
+    window.excelState.isCompleted = false;
+    window.excelState.completedAt = null;
 
     // Restore sheet data for this question
     window.excelState.sheets.BIKE_SALES = JSON.parse(JSON.stringify(window.BIKE_SALES_MASTER));
@@ -3673,32 +3734,60 @@
     window.excelState.sheets.FLASH_FILL_DATA = JSON.parse(JSON.stringify(window.FLASH_FILL_MASTER));
     if (currentIdx === 4) window.excelState.flashFillSplitDone = false;
     if (currentIdx === 5) window.excelState.flashFillCombineDone = false;
+    if (currentIdx === 10) window.excelState.tableFormatted = false;
+    if (currentIdx === 13) {
+      window.excelState.conditionalFormatting = (window.excelState.conditionalFormatting || []).filter(r => r.type !== 'duplicate');
+    }
+    if (currentIdx === 14) {
+      window.excelState.dataValidationActive = false;
+      if (typeof window.closeExcelDataValidationPopup === 'function') window.closeExcelDataValidationPopup();
+    }
+    if (currentIdx === 16) {
+      window.excelState.conditionalFormatting = (window.excelState.conditionalFormatting || []).filter(r => r.type !== 'databar');
+    }
+    if (currentIdx === 17) window.excelState.chartInserted = false;
+    if (currentIdx === 18) {
+      window.excelState.slicerActive = false;
+      window.excelState.activeSlicerFilter = null;
+      const slicerContainer = document.getElementById('excelSlicerContainer');
+      if (slicerContainer) slicerContainer.classList.add('hidden');
+    }
     window.excelState.currentData = window.excelState.sheets[window.excelState.activeSheet] || window.excelState.sheets.BIKE_SALES;
     window.excelState.filters = {};
     window.excelState.sortCol = null;
     window.excelState.sortDir = null;
 
-    // Clear formula on this task's target cell if any
+    // Clear formula and hyperlink on this task's target cell if any
     const task = window.EXERCISES_20[currentIdx];
     if (task && task.targetCell) {
       const cleanRef = task.targetCell.split(':')[0].toUpperCase();
       delete window.excelState.cellFormulas[cleanRef];
+      if (window.excelState.cellHyperlinks) {
+        delete window.excelState.cellHyperlinks[cleanRef];
+      }
+      const formulaInput = document.getElementById('excelFormulaInput');
+      const sel = window.excelState.selectedCell;
+      if (formulaInput && sel && `${getColLetter(sel.c)}${sel.r + 1}` === cleanRef) {
+        formulaInput.value = '';
+      }
     }
 
-    window.persistExcelState();
+    window.persistExcelState(true);
+    try {
+      window.dispatchEvent(new CustomEvent('exceldatachange'));
+    } catch (_e) {}
     renderExcelGrid();
     renderExcelTask();
     updateExcelTopProgress();
+    if (typeof updateExcelFormulaBar === 'function') {
+      updateExcelFormulaBar();
+    }
     showExcelToast(`Exercise ${currentIdx + 1} has been reset. You can try again.`, "info");
   };
 
   // Repeat/Retry Module
   window.retryExcelLab = function() {
-    if (confirm("Reset all progress and repeat Module 1 (Transforming Data with Excel)? This will clear your completed exercises.")) {
-      window.resetExcelLab(true);
-      switchExcelNavTab('exercises');
-      showExcelToast("Module 1 has been reset for a fresh attempt.", "info");
-    }
+    window.resetExcelLab(true, { openExercises: true });
   };
 
   // Print Excel Assessment Certificate

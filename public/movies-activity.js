@@ -1071,6 +1071,16 @@
 
     html += `</div>`;
     container.innerHTML = html;
+    try {
+      const notesEd = document.getElementById('moviesNotesEditor');
+      const store = window.__DA101_STORAGE__;
+      if (notesEd && store && store.getUid()) {
+        const savedNotes = store.getItem('asynchronous_01_movies_notes');
+        if (typeof savedNotes === 'string' && savedNotes.length > 0) {
+          notesEd.innerHTML = savedNotes;
+        }
+      }
+    } catch (_e) {}
     updateMoviesSubmitButtonState();
   }
 
@@ -1579,21 +1589,7 @@
   };
 
   function retryMoviesLab() {
-    moviesState.completedSteps.clear();
-    moviesState.wrongSteps.clear();
-    moviesState.submittedQueries = {};
-    moviesState.completedAt = null;
-    moviesState.activeStep = 1;
-    moviesState.currentQuery = '';
-    moviesState.lastQueryResults = null;
-    moviesState.activeTab = 'exercises';
-    moviesState.isLabStarted = true;
-    persistState(true);
-    renderMoviesHeader();
-    renderMoviesLeftPane();
-    renderMoviesRightPane();
-    updateMoviesHomeScreenCardProgress();
-    showMoviesNotification("Activity reset for a fresh attempt! You have unlimited retries.");
+    resetMoviesLab(true, { openExercises: true });
   }
   window.retryMoviesLab = retryMoviesLab;
 
@@ -1663,36 +1659,61 @@
     updateMoviesHomeScreenCardProgress();
   }
 
-  function resetMoviesLab(fullReset = false) {
-    if (fullReset) {
-      const totalAnswered = moviesState.completedSteps.size + moviesState.wrongSteps.size;
-      const isFinished = totalAnswered === MOVIES_EXERCISES.length;
-      if (!isFinished && totalAnswered > 0) {
-        showMoviesNotification("Please finish all 10 exercises in this activity before retrying.");
-        return;
-      }
-      if (confirm("Reset all Asynchronous 01 progress? This will clear your completed exercises.")) {
-        moviesState.completedSteps.clear();
-        moviesState.wrongSteps.clear();
-        moviesState.activeStep = 1;
-        moviesState.activeTab = 'intro';
-        moviesState.currentQuery = '';
-        moviesState.lastQueryResults = null;
-        moviesState.isLabStarted = false;
-        persistState();
-        
-        const overlay = document.getElementById('moviesStartLabOverlay');
-        if (overlay) {
-          overlay.classList.remove('hidden');
-          overlay.style.opacity = '1';
-        }
+  function resetMoviesLab(fullReset = false, options = {}) {
+    const openExercises = Boolean(options && options.openExercises);
+    const input = document.getElementById('moviesSqlInput');
+    const highlight = document.getElementById('moviesSqlHighlight');
+    const badge = document.getElementById('moviesSqlStatusBadge');
 
-        renderMoviesHeader();
-        renderMoviesLeftPane();
-        renderMoviesRightPane();
-        updateMoviesHomeScreenCardProgress();
-        showMoviesNotification("Asynchronous 01 has been reset for a fresh attempt.");
+    if (fullReset) {
+      resetMoviesStateInMemory();
+      moviesState.isLabStarted = openExercises;
+      moviesState.activeTab = openExercises ? 'exercises' : 'intro';
+      moviesState.activeDataTab = 'Results';
+
+      try {
+        const store = window.__DA101_STORAGE__;
+        if (store && store.getUid()) {
+          store.removeItem('asynchronous_01_movies_notes');
+        }
+      } catch (_e) {}
+
+      if (input) input.value = '';
+      if (highlight) highlight.innerHTML = '';
+      if (badge) {
+        badge.className = 'hidden';
+        badge.textContent = '';
       }
+      if (typeof window.updateMoviesLineNumbers === 'function') {
+        window.updateMoviesLineNumbers();
+      }
+
+      const overlay = document.getElementById('moviesStartLabOverlay');
+      if (overlay) {
+        if (openExercises) {
+          overlay.style.setProperty('display', 'none', 'important');
+          overlay.style.setProperty('opacity', '0', 'important');
+          overlay.style.setProperty('pointer-events', 'none', 'important');
+          overlay.classList.add('hidden');
+        } else {
+          overlay.classList.remove('hidden');
+          overlay.style.removeProperty('display');
+          overlay.style.setProperty('opacity', '1', 'important');
+          overlay.style.setProperty('pointer-events', 'auto', 'important');
+        }
+      }
+
+      persistState(true);
+      renderMoviesHeader();
+      renderMoviesLeftPane();
+      renderMoviesRightPane();
+      updateDataTabButtons();
+      updateMoviesHomeScreenCardProgress();
+      showMoviesNotification(
+        openExercises
+          ? "Module 4 reset for a fresh attempt! All typed queries & notes cleared."
+          : "Module 4 has been completely reset (including all typed queries & notes)."
+      );
       return;
     }
 
@@ -1700,11 +1721,30 @@
     const stepId = moviesState.activeStep;
     moviesState.completedSteps.delete(stepId);
     moviesState.wrongSteps.delete(stepId);
+    if (moviesState.submittedQueries) {
+      delete moviesState.submittedQueries[String(stepId)];
+    }
+    moviesState.completedAt = null;
     moviesState.currentQuery = '';
     moviesState.lastQueryResults = null;
-    const input = document.getElementById('moviesSqlInput');
+    if (stepId === 10) {
+      try {
+        const store = window.__DA101_STORAGE__;
+        if (store && store.getUid()) {
+          store.removeItem('asynchronous_01_movies_notes');
+        }
+      } catch (_e) {}
+    }
     if (input) input.value = '';
-    persistState();
+    if (highlight) highlight.innerHTML = '';
+    if (badge) {
+      badge.className = 'hidden';
+      badge.textContent = '';
+    }
+    if (typeof window.updateMoviesLineNumbers === 'function') {
+      window.updateMoviesLineNumbers();
+    }
+    persistState(true);
     renderMoviesHeader();
     renderMoviesLeftPane();
     renderMoviesRightPane();

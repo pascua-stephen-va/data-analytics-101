@@ -8,6 +8,7 @@ import { ModuleTabs } from './components/ModuleTabs';
 import { ClassAccessGate } from './components/ClassAccessGate';
 import { InstructorPanel } from './components/InstructorPanel';
 import { SignOutConfirmModal } from './components/SignOutConfirmModal';
+import { ModuleResetModal } from './components/ModuleResetModal';
 import { SqlErrorToast } from './components/SqlErrorToast';
 import { ExpiryReminderToast } from './components/ExpiryReminderToast';
 import { ResilienceBanners } from './components/ResilienceBanners';
@@ -367,6 +368,12 @@ function AppPortals() {
           <SignOutConfirmModal />,
           document.body,
           'sign-out-confirm-modal',
+        )}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <ModuleResetModal />,
+          document.body,
+          'module-reset-modal',
         )}
       {typeof document !== 'undefined' &&
         createPortal(<SqlErrorToast />, document.body, 'sql-error-toast')}

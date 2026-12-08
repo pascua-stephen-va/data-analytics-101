@@ -105,12 +105,15 @@ service cloud.firestore {
     // Unique Student Identity Registry (prevents duplicate account registrations per batch)
     match /student_identities/{identityKey} {
       allow get: if isSignedIn();
-      allow create: if isSignedIn()
-        && !exists(/databases/$(database)/documents/student_identities/$(identityKey))
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.identityKey == identityKey
-        && request.resource.data.fullName is string
-        && request.resource.data.batchNumber is string;
+      allow create: if isInstructor()
+        || (
+          isSignedIn()
+          && !exists(/databases/$(database)/documents/student_identities/$(identityKey))
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.identityKey == identityKey
+          && request.resource.data.fullName is string
+          && request.resource.data.batchNumber is string
+        );
       allow list, update, delete: if isInstructor();
     }
 

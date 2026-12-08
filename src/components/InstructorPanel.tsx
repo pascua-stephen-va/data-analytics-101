@@ -382,6 +382,7 @@ export function InstructorPanel() {
   const [editLastName, setEditLastName] = useState('');
   const [editBatchNumber, setEditBatchNumber] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   // Instructor Edit Time (date/time picker) modal state
   const [timeEditTarget, setTimeEditTarget] = useState<TimeEditTarget | null>(
@@ -1212,6 +1213,7 @@ export function InstructorPanel() {
     setEditNoMiddleName(Boolean(student.noMiddleName || !student.middleName));
     setEditLastName(student.lastName || '');
     setEditBatchNumber(student.batchNumber || '');
+    setEditError(null);
     setPanelError(null);
     setPanelSuccess(null);
   };
@@ -1226,53 +1228,72 @@ export function InstructorPanel() {
     const b = editBatchNumber.trim().slice(0, 16);
 
     if (!f || !l || !b) {
-      setPanelError('First Name, Last Name, and Batch Number are required.');
+      setEditError('First Name, Last Name, and Batch Number are required.');
       return;
     }
 
+    const effectiveNoMiddle = editNoMiddleName || !m;
     const fullName = formatFullName(f, m, l);
     const oldKey = editingStudent.identityKey || '';
     const newKey = buildStudentIdentityKey(f, m, l, b);
 
     setSavingEdit(true);
+    setEditError(null);
     setPanelError(null);
     setPanelSuccess(null);
 
     try {
-      if (oldKey && oldKey !== newKey && !editingStudent.flaggedDuplicate) {
-        try {
-          await deleteDoc(doc(db, 'student_identities', oldKey));
-        } catch {
-          // Ignore if old doc didn't exist
-        }
-      }
-
-      if (newKey) {
-        await setDoc(
-          doc(db, 'student_identities', newKey),
-          {
-            identityKey: newKey,
-            ownerUid: editingStudent.uid,
-            email: editingStudent.email,
-            fullName,
-            batchNumber: b,
-            updatedByInstructor: user?.email || INSTRUCTOR_EMAIL,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true },
-        );
-      }
-
       await updateDoc(doc(db, 'enrollments', editingStudent.uid), {
         firstName: f,
         middleName: m,
-        noMiddleName: editNoMiddleName,
+        noMiddleName: effectiveNoMiddle,
         lastName: l,
         fullName,
         batchNumber: b,
         identityKey: newKey,
         profileLocked: true,
       });
+
+      if (newKey) {
+        try {
+          await setDoc(
+            doc(db, 'student_identities', newKey),
+            {
+              identityKey: newKey,
+              ownerUid: editingStudent.uid,
+              email: editingStudent.email || '',
+              fullName,
+              batchNumber: b,
+              updatedByInstructor: user?.email || INSTRUCTOR_EMAIL,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true },
+          );
+
+          if (oldKey && oldKey !== newKey && !editingStudent.flaggedDuplicate) {
+            try {
+              const oldRef = doc(db, 'student_identities', oldKey);
+              const oldSnap = await getDoc(oldRef);
+              if (oldSnap.exists()) {
+                const oldData = oldSnap.data() as { ownerUid?: string };
+                if (!oldData.ownerUid || oldData.ownerUid === editingStudent.uid) {
+                  await deleteDoc(oldRef);
+                }
+              }
+            } catch {
+              // Ignore if old doc didn't exist or belonged to another student
+            }
+          }
+        } catch (idErr) {
+          const idMsg = idErr instanceof Error ? idErr.message : String(idErr);
+          if (
+            !idMsg.includes('permission-denied') &&
+            !idMsg.includes('Missing or insufficient permissions')
+          ) {
+            console.warn('Non-fatal identity registry sync warning:', idErr);
+          }
+        }
+      }
 
       setPanelSuccess(`Updated student details for ${fullName} (Batch ${b}).`);
       setEditingStudent(null);
@@ -1283,7 +1304,7 @@ export function InstructorPanel() {
         `enrollments/${editingStudent.uid}`,
       );
       console.error('Firestore Error: ', JSON.stringify(info));
-      setPanelError('Failed to save instructor override. Please try again.');
+      setEditError('Failed to save instructor override. Please check your connection and try again.');
     } finally {
       setSavingEdit(false);
     }
@@ -2827,14 +2848,24 @@ export function InstructorPanel() {
                         type="text"
                         required
                         value={editBatchNumber}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setEditError(null);
                           setEditBatchNumber(
                             e.target.value.replace(/[^0-9A-Za-z-]/g, '').slice(0, 16),
-                          )
-                        }
+                          );
+                        }}
                         className="no-ripple w-full px-3 py-2 rounded-xl font-mono font-bold bg-slate-50 dark:bg-[#0c111b] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                       />
                     </div>
+
+                    {editError && (
+                      <div
+                        role="alert"
+                        className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300"
+                      >
+                        {editError}
+                      </div>
+                    )}
                   </div>
 
                   <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0e1420] border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
